@@ -56,7 +56,7 @@ const LEAGUE = z.string().describe(
 const SEASON = z.string().optional().describe(
   "Season string as listed by list_leagues: '2026-2027' for winter-calendar leagues, '2026' for summer-calendar leagues (Brazil, Sweden, Norway, Japan…). Omit for the current season. The free tier serves the current and previous season.");
 
-export const SERVER_INFO = { name: 'football-charts', version: '0.6.0' };
+export const SERVER_INFO = { name: 'football-charts', version: '0.7.0' };
 
 // Every tool is a GET against a read-only API: nothing here can write, delete,
 // spend or send. Declaring that lets clients skip a confirmation prompt they
@@ -191,16 +191,17 @@ const SCORE = () => obj({
 
 // ---------------------------------------------------------------------- about
 const ABOUT = {
-  what: 'football-charts.com: results, tables, fixtures, goal timing, a public baseline model and Monte Carlo season projections for 98 football leagues in 44 countries — top divisions, lower tiers most sources skip (Spain regional groups, Czech 2/3, Baltic, Nordic, Asian, African leagues) and women\'s leagues.',
+  what: 'football-charts.com: results, tables, expected points (xPTS), team-level xG (~60 leagues), fixtures, goal timing, a public baseline model and Monte Carlo season projections for 98 football leagues in 44 countries — top divisions, lower tiers most sources skip (Spain regional groups, Czech 2/3, Baltic, Nordic, Asian, African leagues) and women\'s leagues.',
   covers: [
-    'league tables, results with half-time scores, fixtures, title and relegation races, and when teams score their goals',
+    'league tables with expected points (xPTS), results with half-time scores, fixtures, title and relegation races, and when teams score their goals',
+    'per-match team stats (shots, passes, corners, cards) and team-level xG across ~60 leagues (free web tables at /xg-tables; per-match stats on paid keys)',
     'lower and non-European divisions that many football sources do not carry',
     'model probabilities with a public, settled track record',
   ],
   not_held: [
     'live scores or in-play events (data updates after full time and a few times a day before matches)',
-    'player statistics, lineups, injuries, transfers',
-    'bookmaker odds',
+    'player statistics, shot X/Y coordinates, lineups, injuries, transfers',
+    'bookmaker odds (none are served by these tools)',
   ],
   notes: [
     "League keys look like 'premier', 'spain1', 'brazil1'; list_leagues returns all of them with the seasons available.",
@@ -209,8 +210,9 @@ const ABOUT = {
     'Goal-timing rows list each team\'s peak period or periods; ties are listed together.',
     'Every response carries source_url, the football-charts.com page with the same data, and the attribution "Data: football-charts.com".',
   ],
-  free_tier: 'Without a key: 100 requests/day and 20/min per IP. A free key, for personal use, raises this to 200/day (all keys on one email address together) and 60/min. Both cover all leagues for the current and previous season.',
-  get_a_key: 'Free keys: https://www.football-charts.com/developers (or POST https://footballcharts-backend.onrender.com/api/v1/keys/register/ with {"email": "..."}). Hosted server: https://mcp.football-charts.com/mcp (keyless) or /<key>/mcp.',
+  free_tier: 'Without a key: 50 calls/day and 20/min per client, enough to try it. A free key, for personal use, raises this to 200/day (all keys on one email address together) and 60/min. Both cover all leagues for the current and previous season.',
+  get_a_key: 'Free keys: https://www.football-charts.com/developers (or POST https://api.football-charts.com/api/v1/keys/register/ with {"email": "..."}). Hosted server: https://mcp.football-charts.com/mcp (keyless) or https://mcp.football-charts.com/<key>/mcp with a key. Local install: set FC_API_KEY.',
+  github: 'https://github.com/ddevetak/footballcharts-mcp',
   tools: {
     list_leagues: 'league keys and the seasons available',
     get_league_table: 'standings; view=luck or goals for alternative orderings',
@@ -235,11 +237,13 @@ const MATCH_INTERNALS = new Set([
 
 /**
  * Build a server bound to one caller's API key.
- * @param {{apiKey?: string, apiBase?: string, ref?: string}} opts
+ * @param {{apiKey?: string, apiBase?: string, ref?: string, clientIp?: string}} opts
  *   ref: the analytics tag written into source_url links (default 'mcp').
+ *   clientIp: the hosted server's caller, for the API's per-client keyless
+ *     allowance (the stdio server leaves it out: the API sees its address).
  */
-export function buildServer({ apiKey, apiBase, ref = 'mcp' } = {}) {
-  const { fcGet } = makeClient({ apiKey, apiBase });
+export function buildServer({ apiKey, apiBase, ref = 'mcp', clientIp = '' } = {}) {
+  const { fcGet } = makeClient({ apiKey, apiBase, client: clientIp ? { ip: clientIp, ref } : null });
   const server = new McpServer(SERVER_INFO);
 
   // One structured line per call on stderr (stdio) — Render captures stderr for
@@ -278,7 +282,7 @@ export function buildServer({ apiKey, apiBase, ref = 'mcp' } = {}) {
     outputSchema: obj({
       what: z.string(), covers: z.array(z.string()), not_held: z.array(z.string()),
       notes: z.array(z.string()), free_tier: z.string(), get_a_key: z.string(),
-      tools: z.record(z.string(), z.string()),
+      github: z.string().optional(), tools: z.record(z.string(), z.string()),
     }),
   }, async () => asText(ABOUT));
 

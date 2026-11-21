@@ -1,26 +1,39 @@
-# Football data MCP server — 98 leagues, lower divisions included (Football Charts)
+# Football data MCP server — 98 leagues, ~60-league xG & xPTS, lower divisions included (Football Charts)
 
-[![npm](https://img.shields.io/npm/v/footballcharts-mcp)](https://www.npmjs.com/package/footballcharts-mcp) [![license](https://img.shields.io/npm/l/footballcharts-mcp)](LICENSE) [![MCP registry](https://img.shields.io/badge/MCP%20registry-io.github.ddevetak%2Ffootballcharts--mcp-blue)](https://registry.modelcontextprotocol.io)
+[![GitHub stars](https://img.shields.io/github/stars/ddevetak/footballcharts-mcp?style=social)](https://github.com/ddevetak/footballcharts-mcp/stargazers) [![npm](https://img.shields.io/npm/v/footballcharts-mcp)](https://www.npmjs.com/package/footballcharts-mcp) [![npm downloads](https://img.shields.io/npm/dm/footballcharts-mcp)](https://www.npmjs.com/package/footballcharts-mcp) [![license](https://img.shields.io/npm/l/footballcharts-mcp)](LICENSE) [![MCP registry](https://img.shields.io/badge/MCP%20registry-io.github.ddevetak%2Ffootballcharts--mcp-blue)](https://registry.modelcontextprotocol.io)
 
 **English** · [简体中文 (Simplified Chinese)](README.zh-CN.md)
 
-Give your AI assistant football data for **98 leagues** (across 44 countries) — including the lower
-divisions other sources skip: tables, results, fixtures, goal timing, a public
-baseline model and Monte Carlo season projections from
-[football-charts.com](https://www.football-charts.com).
+Give your AI assistant football (soccer) data for **98 leagues** (across 44 countries) — including the lower divisions and women's leagues other sources skip: **standings & expected points (xPTS)**, **team-level xG (~60 leagues)**, results with half-time scores and first-goal minutes, fixtures with calibrated probabilities, 15-minute goal timing, and **10,000-run Monte Carlo season projections** from [football-charts.com](https://www.football-charts.com).
 
-FC publishes **probabilities and a public calibration record — not betting tips**.
-Every model probability is published before kickoff and scored after; the
-`get_track_record` tool returns that record (hit rate, Brier score, reliability buckets).
+> **Looking for a reliable [Understat](https://www.football-charts.com/alternatives/understat) or [FBref](https://www.football-charts.com/alternatives/fbref) team-xG alternative?** Zero scraping, always-on hosted MCP & REST API (`https://api.football-charts.com/api/v1`), native `?format=csv` and Google Sheets `=IMPORTDATA`. Team & match grain only (no player xG or shot X/Y coordinates).
+
+FC publishes **probabilities and a public calibration record — not betting tips**. Every model probability is published before kickoff and scored after; the `get_track_record` tool returns that record (hit rate, Brier score, reliability buckets).
+
+## Quick install (one click, no API key needed)
+
+[![Install in Cursor](https://img.shields.io/badge/Cursor-Install%20MCP-000000?style=for-the-badge)](https://cursor.com/en/install-mcp?name=football-charts&config=eyJ1cmwiOiJodHRwczovL21jcC5mb290YmFsbC1jaGFydHMuY29tL21jcCJ9) [![Install in VS Code](https://img.shields.io/badge/VS%20Code-Install%20MCP-007ACC?style=for-the-badge)](https://vscode.dev/redirect/mcp/install?name=football-charts&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A//mcp.football-charts.com/mcp%22%7D)
+
+- **claude.ai (web or mobile):** Settings → Connectors → Add custom connector → `https://mcp.football-charts.com/mcp`
+- **Claude Code:** `claude mcp add football-charts -- npx -y footballcharts-mcp`
+- **REST / CSV API:** `https://api.football-charts.com/api/v1/` ([OpenAPI spec](https://api.football-charts.com/api/v1/openapi.json) · [free xG tables](https://www.football-charts.com/xg-tables))
+
+### Example: a real answer (21 Nov 2026)
+
+Asked on claude.ai with the hosted connector: *"Which Premier League teams are running hot or cold on expected points this season, and what does that mean for the title race?"* Claude called `get_league_table(league="premier", view="luck")` and `get_season_projection(league="premier")`:
+
+![Claude's answer built on Football Charts data: Premier League teams running hot (Brighton 22 points vs 14.3 expected, Arsenal 27 vs 21.1) and cold (Manchester United 8 vs 16.7) after 10 games](https://raw.githubusercontent.com/ddevetak/footballcharts-mcp/main/docs/images/claude-example.png)
+
+The same projection put Arsenal's title chance at 80% after 10 games (10,000 simulations).
 
 ## No key needed
 
-Every tool works without an API key at **100 requests/day per IP** (20/min).
-A free key, for personal use, lifts that to **200/day, 60/min** (all keys on
-one email address count together) — get one in seconds:
+Every tool works without an API key at **50 calls/day per client** (20/min),
+enough to try it. A free key, for personal use, lifts that to **200/day,
+60/min** (all keys on one email address count together) — get one in seconds:
 
 ```bash
-curl -X POST https://footballcharts-backend.onrender.com/api/v1/keys/register/ \
+curl -X POST https://api.football-charts.com/api/v1/keys/register/ \
   -H 'Content-Type: application/json' \
   -d '{"email":"you@example.com"}'
 ```
@@ -91,12 +104,14 @@ Ten read-only tools. Each description says what the tool returns.
 | `get_track_record` | The model's public calibration record: hit rate, Brier score and reliability buckets. |
 
 The model is a public baseline (Dixon-Coles). It is calibrated, and
-`get_track_record` shows how well; it does not beat the bookmaker market. Per-bookmaker
-opening and closing odds for 91 leagues, 2020 onward, are a paid dataset at
+`get_track_record` shows how well; it does not beat the bookmaker market. These tools
+carry no bookmaker odds. Opening and closing odds per bookmaker for 98 leagues,
+2020-21 to 2025-26, are a separate paid download with a free sample at
 [football-charts.com/data](https://www.football-charts.com/data).
 
 ## Changelog
 
+- **0.7.0** — without a key the allowance is 50 calls/day per client (was 100 per IP for local installs, and one shared budget on the hosted URL): the hosted server now tells the API which client it is calling for, so each keyless client has its own count, and the limit message says how to add a free key (200/day). No tool changed.
 - **0.6.0** — every answer links the football-charts.com page with the same data (`source_url`); `get_track_record` returns a calibration record (hit rate, Brier score, reliability buckets); descriptions say what each tool returns, with no instructions to the model, and each tool's title is also in `annotations.title`; outputs drop the site-only fields `roi_*`, `profit_*` and `gates`; `get_season_projection` explains a missing projection instead of failing output validation. Same ten tools and arguments.
 - **0.5.0** — every tool has an `outputSchema` and returns `structuredContent`; descriptions rewritten from the consumer side (purpose → when to use a sibling instead → one example); `get_match` drops storage internals. The tool list is ~6k tokens (was ~3k) — the schemas are the cost. Two deliberate choices: `list_leagues` keeps its `list_` prefix because it enumerates everything rather than fetching one thing, and `league` stays a free string rather than an enum of the 93 keys (an enum would add ~700 tokens to every tool; `list_leagues` resolves a name in one call). Schema leaves are untyped so that an unexpected `null` never fails a call; the field types are what the API returns (numbers for counts and probabilities, ISO dates, `'home:away'` score strings).
 - **0.4.1** — registry entry declares the hosted endpoint (`remotes`) so connector directories list it; `get_results` ordering wording clarified (chronological, `last=N` keeps the latest N).
@@ -114,9 +129,9 @@ opening and closing odds for 91 leagues, 2020 onward, are a paid dataset at
 
 ## Things to ask
 
-- "How does the Allsvenskan title race look after this weekend?"
+- "Show me the Championship table ordered by expected points (xPTS) — who is running hot or cold?"
+- "How does the 2. Bundesliga promotion race look after this weekend's 10,000 simulations?"
 - "When does Flamengo usually score — early or late?"
-- "Show me the K League table, and who's overperforming what the market expected."
 - "Which team in Serie B hasn't conceded in the first 15 minutes?"
 - "What is Football Charts' actual prediction track record this season?"
 
@@ -124,7 +139,7 @@ opening and closing odds for 91 leagues, 2020 onward, are a paid dataset at
 
 | Env var | Default | Purpose |
 |---|---|---|
-| `FC_API_KEY` | — (required) | Your API key |
+| `FC_API_KEY` | — (optional) | Your free or paid API key; without one the keyless allowance applies |
 | `FC_API_BASE` | FC production API | Override for self-hosted/testing |
 
 ## Privacy Policy
@@ -132,7 +147,7 @@ opening and closing odds for 91 leagues, 2020 onward, are a paid dataset at
 This extension sends your tool requests (league keys, team names, seasons —
 never your conversation) to football-charts.com's API over HTTPS. Requests
 are rate-limited per IP; if you configure an API key, the key identifies
-your account and its usage is counted per key. No conversation content is
+your account and its usage is counted per email address (all keys on one address together). No conversation content is
 stored. Football Charts' privacy policy:
 <https://www.football-charts.com/privacy>. Questions: contact@football-charts.com.
 
@@ -164,3 +179,7 @@ hosted MCP server above (no key needed) and a `football-data` skill that explain
 the tools and the REST API. To try it locally, copy the repository to
 `~/.cursor/plugins/local/football-charts`, reload Cursor, and check Customize for
 the Football Charts MCP server and skill.
+
+---
+
+If `footballcharts-mcp` saves you time building football analysis or models, a ⭐ on [GitHub](https://github.com/ddevetak/footballcharts-mcp) helps other developers find it.

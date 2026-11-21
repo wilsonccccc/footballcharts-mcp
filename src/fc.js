@@ -9,7 +9,7 @@
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-const DEFAULT_BASE = 'https://footballcharts-backend.onrender.com/api/v1';
+const DEFAULT_BASE = 'https://api.football-charts.com/api/v1';
 
 // Which tool is on the stack, so fcGet can name it to the API in X-FC-Tool.
 // AsyncLocalStorage and not a module-level variable: the hosted HTTP server
@@ -22,7 +22,7 @@ export function withTool(name, fn) {
   return toolContext.run(name, fn);
 }
 
-export function makeClient({ apiKey = '', apiBase } = {}) {
+export function makeClient({ apiKey = '', apiBase, client = null } = {}) {
   const base = (apiBase || process.env.FC_API_BASE || DEFAULT_BASE).replace(/\/$/, '');
 
   async function fcGet(path, params = {}) {
@@ -30,9 +30,10 @@ export function makeClient({ apiKey = '', apiBase } = {}) {
     for (const [k, v] of Object.entries(params)) {
       if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
     }
-    // No key → no Authorization header: the API serves keyless callers at a
-    // small per-IP budget (100/day, 20/min) and its 429 says how to get a key.
-    const headers = { Accept: 'application/json', 'User-Agent': 'footballcharts-mcp/0.4' };
+    // No key → no Authorization header: the API serves keyless MCP callers at
+    // a small per-client budget (50 calls/day, 20/min; 100/day until
+    // 2026-11-10) and its 429 says how to get a free key.
+    const headers = { Accept: 'application/json', 'User-Agent': 'footballcharts-mcp/0.7' };
     // Names the tool behind this call so usage can be read per tool rather
     // than as one undifferentiated MCP total. Server-side it is treated as
     // untrusted input: matched against the known tool list, else discarded.
@@ -40,11 +41,21 @@ export function makeClient({ apiKey = '', apiBase } = {}) {
     if (tool) headers['X-FC-Tool'] = tool;
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
     // The hosted server serves every ChatGPT / Claude user from one egress
-    // address; without this the API's per-IP keyless budget (100/day) would be
-    // shared by all of them. The secret identifies the service, not a user,
-    // so it may come from the environment. Unset → ordinary keyless call.
+    // address; without this the API's per-IP keyless budget would be shared
+    // by all of them. The secret identifies the service, not a user, so it
+    // may come from the environment. Unset → ordinary keyless call.
+    //
+    // 2026-11-10: with the secret the server also says who it is calling for
+    // (the caller's address and which assistant it is), so the API can give
+    // each keyless client of the hosted URL its own daily allowance instead
+    // of one budget that a single script could use up. The API believes these
+    // two headers only together with the secret.
     const serviceSecret = (process.env.FC_MCP_SERVICE_SECRET || '').trim();
-    if (!apiKey && serviceSecret) headers['X-FC-MCP-Secret'] = serviceSecret;
+    if (!apiKey && serviceSecret) {
+      headers['X-FC-MCP-Secret'] = serviceSecret;
+      if (client?.ip) headers['X-FC-MCP-Client-IP'] = client.ip;
+      if (client?.ref) headers['X-FC-MCP-Client'] = client.ref;
+    }
     const res = await fetch(url, {
       headers: {
         ...headers,

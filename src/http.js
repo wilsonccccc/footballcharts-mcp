@@ -192,7 +192,11 @@ const httpServer = createServer(async (req, res) => {
         + ' ua="' + (req.headers['user-agent'] || '') + '"');
     }
   } catch {}
-  const server = buildServer({ apiKey, ref: refFor(req.headers['user-agent']) });
+  const server = buildServer({
+    apiKey,
+    ref: refFor(req.headers['user-agent']),
+    clientIp: clientAddress(req),
+  });
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
 
   // Free the per-request pair whichever way the exchange ends.
@@ -210,8 +214,22 @@ const httpServer = createServer(async (req, res) => {
   }
 });
 
+// The caller's address, for the API's per-client keyless allowance
+// (2026-11-10). Render's edge (Cloudflare) sets CF-Connecting-IP itself, so a
+// client cannot choose it; the first X-Forwarded-For entry is the fallback
+// for local runs. Only an address-shaped value is passed on.
+function clientAddress(req) {
+  const cf = String(req.headers['cf-connecting-ip'] || '').trim();
+  const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  const ip = cf || xff || req.socket?.remoteAddress || '';
+  return /^[0-9A-Fa-f:.]{3,45}$/.test(ip) ? ip : '';
+}
+
 // Which assistant is calling, for the ?ref= tag on source_url links. The
 // user-agent is all a stateless endpoint has; unknown clients count as mcp.
+// The API also uses it: ChatGPT and Claude call from their own servers for
+// all their users, so they share the service budget, while an unrecognised
+// client gets a daily allowance of its own.
 function refFor(ua = '') {
   if (/openai|chatgpt/i.test(ua)) return 'chatgpt';
   if (/claude|anthropic/i.test(ua)) return 'claude';

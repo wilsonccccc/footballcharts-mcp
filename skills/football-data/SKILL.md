@@ -14,7 +14,7 @@ description: Look up or code against football (soccer) statistics from Football 
 
 ## In code (REST API)
 
-Base URL `https://footballcharts-backend.onrender.com/api/v1`. JSON, read-only, and no key is needed for 100 requests a day per IP. A free key from https://www.football-charts.com/developers, for personal use, raises that to 200 a day (all keys on one email address together); send it as `Authorization: Bearer fc_...`.
+Base URL `https://api.football-charts.com/api/v1`. JSON, read-only, and no key is needed for 100 requests a day per IP. A free key from https://www.football-charts.com/developers, for personal use, raises that to 200 a day (all keys on one email address together); send it as `Authorization: Bearer fc_...`.
 
 | Endpoint | Returns |
 |---|---|
@@ -31,7 +31,7 @@ Base URL `https://footballcharts-backend.onrender.com/api/v1`. JSON, read-only, 
 ```python
 import requests
 
-BASE = "https://footballcharts-backend.onrender.com/api/v1"
+BASE = "https://api.football-charts.com/api/v1"
 r = requests.get(f"{BASE}/leagues/premier/results/", params={"team": "Liverpool"}, timeout=30)
 r.raise_for_status()
 for m in r.json()["matches"][-5:]:
