@@ -1,6 +1,6 @@
 # Football data MCP server — 98 leagues, ~60-league xG & xPTS, lower divisions included (Football Charts)
 
-[![GitHub stars](https://img.shields.io/github/stars/ddevetak/footballcharts-mcp?style=social)](https://github.com/ddevetak/footballcharts-mcp/stargazers) [![npm](https://img.shields.io/npm/v/footballcharts-mcp)](https://www.npmjs.com/package/footballcharts-mcp) [![npm downloads](https://img.shields.io/npm/dm/footballcharts-mcp)](https://www.npmjs.com/package/footballcharts-mcp) [![license](https://img.shields.io/npm/l/footballcharts-mcp)](LICENSE) [![MCP registry](https://img.shields.io/badge/MCP%20registry-io.github.ddevetak%2Ffootballcharts--mcp-blue)](https://registry.modelcontextprotocol.io)
+[![GitHub stars](https://img.shields.io/github/stars/ddevetak/footballcharts-mcp?style=social)](https://github.com/ddevetak/footballcharts-mcp/stargazers) [![npm](https://img.shields.io/npm/v/footballcharts-mcp)](https://www.npmjs.com/package/footballcharts-mcp) [![npm downloads](https://img.shields.io/npm/dm/footballcharts-mcp)](https://www.npmjs.com/package/footballcharts-mcp) [![license](https://img.shields.io/npm/l/footballcharts-mcp)](LICENSE) [![MCP registry](https://img.shields.io/badge/MCP%20registry-io.github.ddevetak%2Ffootballcharts--mcp-blue)](https://registry.modelcontextprotocol.io) [![Glama MCP server](https://glama.ai/mcp/servers/ddevetak/footballcharts-mcp/badges/score.svg)](https://glama.ai/mcp/servers/ddevetak/footballcharts-mcp)
 
 **English** · [简体中文 (Simplified Chinese)](README.zh-CN.md)
 
@@ -85,6 +85,10 @@ and open it; Claude Desktop installs it. The API key field can stay empty.
 ```bash
 claude mcp add football-charts -e FC_API_KEY=fc_your_key_here -- npx -y footballcharts-mcp
 ```
+
+## Try it on Glama
+
+The server is listed on [Glama](https://glama.ai/mcp/servers/ddevetak/footballcharts-mcp). There you can browse its tools, check its quality score and test it online with the [MCP Inspector](https://glama.ai/mcp/inspector) before installing anything.
 
 ## Tools
 
